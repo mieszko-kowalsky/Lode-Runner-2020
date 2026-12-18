@@ -4,6 +4,7 @@
 #include <thread>
 
 #include "AppContainer.h"
+#include <SDL.h>
 
 int main(int argc, char**argv) {
 	AppContainer appContainer;
@@ -33,5 +34,7 @@ int main(int argc, char**argv) {
 		appContainer.update();
 	}
 #endif	
+	appContainer.terminate();
+	SDL_Quit();
 	return 0;
 }

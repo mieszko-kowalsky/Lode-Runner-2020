@@ -68,8 +68,8 @@ public:
             const GLchar* vertex_shader_with_version[2] = { "#version 300 es\nprecision highp float;\n", vertexCode.c_str() };
             const GLchar* fragment_shader_with_version[2] = { "#version 300 es\nprecision highp float;\n", fragmentCode.c_str() };
 #else
-            const GLchar* vertex_shader_with_version[2] = { "#version 460 core\n", vertexCode.c_str() };
-            const GLchar* fragment_shader_with_version[2] = { "#version 460 core\n", fragmentCode.c_str() };
+            const GLchar* vertex_shader_with_version[2] = { "#version 330 core\n", vertexCode.c_str() };
+            const GLchar* fragment_shader_with_version[2] = { "#version 330 core\n", fragmentCode.c_str() };
 
 #endif // __EMSCRIPTEN__
 

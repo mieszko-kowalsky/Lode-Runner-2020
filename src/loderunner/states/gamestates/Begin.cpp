@@ -17,7 +17,7 @@ void Begin::update() {
 #ifndef NDEBUG
 #define WAIT_TIME 0.0f
 #else
-#define WAIT_TIME 2.0f
+#define WAIT_TIME 0.0f
 #endif
 
 	if (ellapsedTime > WAIT_TIME) {

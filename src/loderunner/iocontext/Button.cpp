@@ -1,50 +1,35 @@
 #include "Button.h"
+#include <chrono>
 
-#include <time.h>
-
-void Button::setImpulseTime(float time) {
-	impulseTime = time;
+static float getRealTimeSec() {
+	using namespace std::chrono;
+	static const auto start = steady_clock::now();
+	return duration<float>(steady_clock::now() - start).count();
 }
 
-void Button::detect(bool physPush) {
-	if (pushed && !physPush) {
-		release = true;
-	}		
+void Button::setImpulseTime(float time) { impulseTime = time; }
 
+void Button::detect(bool physPush) {
+	release = (pushed && !physPush);
 	pushed = physPush;
 }
 
-bool Button::simple() {	
+bool Button::simple() {
 	if (pushed) {
-		if (!simplePushed) {
-			simplePushed = true;
-			return true;
-		}
-
+		if (!simplePushed) { simplePushed = true; return true; }
 		return false;
 	}
-
 	simplePushed = false;
 	return false;
 }
 
 bool Button::impulse() {
 	if (pushed) {
-		float curClock = ((float)clock() / CLOCKS_PER_SEC);
-
-		if (curClock - lastImpulse > impulseTime) {
-			lastImpulse = curClock;
-			return true;
-		}
+		float cur = getRealTimeSec();
+		if (cur - lastImpulse > impulseTime) { lastImpulse = cur; return true; }
 	}
-
 	return false;
 }
 
-bool Button::continuous() {
-	return pushed;
-}
-
-bool Button::released() {
-	return release;
-}
+bool Button::continuous() { return pushed; }
+bool Button::released() { return release; }

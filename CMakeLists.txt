@@ -41,13 +41,13 @@ add_executable(LodeRunner
 	"src/loderunner/states/gamestates/Play.cpp"
 
 	"src/loderunner/iocontext/Button.cpp"
-	"src/loderunner/iocontext/GlfwIOContext.cpp"
+	${PLATFORM_IO_SRC}
 	"src/loderunner/iocontext/rendering/Text.cpp"
 	"src/loderunner/iocontext/rendering/RenderingManager.cpp"
 	"src/loderunner/iocontext/GeneratorGUI.cpp"
 
 	"src/submodules/imgui/backends/imgui_impl_opengl3.cpp"
-	"src/submodules/imgui/backends/imgui_impl_glfw.cpp"
+	${PLATFORM_IMGUI_SRC}
 	"src/submodules/imgui/imgui.cpp"
 	"src/submodules/imgui/imgui_draw.cpp"
 	"src/submodules/imgui/imgui_tables.cpp"
@@ -151,7 +151,20 @@ if(EMSCRIPTEN)
 		"LEVEL_URL=\"${LEVEL_URL}\""
 	)
 
+elseif(HAIKU)
+	find_package(SDL2 REQUIRED)
+	set(PLATFORM_IO_SRC "src/loderunner/iocontext/SdlIOContext.cpp")
+	set(PLATFORM_IMGUI_SRC "src/submodules/imgui/backends/imgui_impl_sdl2.cpp")
+	file(MAKE_DIRECTORY "resources/screenshots")
+	target_sources(LodeRunner PRIVATE "src/loderunner/iocontext/SdlIOContext.cpp" "src/submodules/imgui/backends/imgui_impl_sdl2.cpp")
+	target_sources(LodeRunner PUBLIC "src/submodules/glad.c")
+	target_include_directories(LodeRunner PRIVATE ${SDL2_INCLUDE_DIRS})
+	target_compile_definitions(LodeRunner PRIVATE IMGUI_IMPL_OPENGL_LOADER_CUSTOM)
+	target_link_options(LodeRunner PRIVATE -no-pie)
+	target_link_libraries(LodeRunner PRIVATE ${SDL2_LIBRARIES} GL be)
 else()
+	set(PLATFORM_IO_SRC "src/loderunner/iocontext/GlfwIOContext.cpp")
+	set(PLATFORM_IMGUI_SRC "src/submodules/imgui/backends/imgui_impl_glfw.cpp")
 	add_subdirectory("src/submodules/glfw")
 	set(RTAUDIO_TARGETNAME_UNINSTALL "rtuninstall" CACHE STRING "Name of 'uninstall' build target" FORCE)
 	add_subdirectory("src/submodules/rtaudio")
@@ -258,7 +271,7 @@ if(EMSCRIPTEN)
 		COMPONENT loderunner
         DESTINATION "."
 	)
-elseif(WIN32 OR UNIX)
+elseif(WIN32 OR UNIX OR HAIKU)
 	install(TARGETS LodeRunner COMPONENT loderunner RUNTIME DESTINATION ".")
 	install(DIRECTORY "assets" COMPONENT loderunner DESTINATION "." PATTERN "*.rc" EXCLUDE PATTERN "config.json" EXCLUDE)
 	install(FILES "ReadMe.md" "LICENSE.md" COMPONENT loderunner DESTINATION ".")

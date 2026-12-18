@@ -10,8 +10,16 @@
 #include "iocontext/audio/OpenALAudioContext.h"
 #else 
 #include <glad/glad.h>
-#include "iocontext/GlfwIOContext.h"		
+#ifdef __HAIKU__
+#include "iocontext/SdlIOContext.h"
+#else
+#include "iocontext/GlfwIOContext.h"
+#endif		
+#ifdef __HAIKU__
+#include "iocontext/audio/SDLAudioContext.h"
+#else
 #include "iocontext/audio/RTAudioContext.h"
+#endif
 #endif
 
 #include "iocontext/GameConfiguration.h"

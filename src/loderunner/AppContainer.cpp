@@ -1,14 +1,22 @@
 #include "AppContainer.h"
 
 #include <imgui/imgui.h>
+#ifdef __HAIKU__
+#include <imgui/backends/imgui_impl_sdl2.h>
+#else
 #include <imgui/backends/imgui_impl_glfw.h>
+#endif
 #include <imgui/backends/imgui_impl_opengl3.h>
 
 #ifdef __EMSCRIPTEN__
 #include "iocontext/EmscriptenIOContext.h"
 #include "iocontext/rendering/EmscriptenRenderingManager.h"
 #else
+#ifdef __HAIKU__
+#include "iocontext/SdlIOContext.h"
+#else
 #include "iocontext/GlfwIOContext.h"
+#endif
 #include "iocontext/rendering/RenderingManager.h"
 #endif
 
@@ -16,6 +24,8 @@ void AppContainer::initialize()
 {
 #ifdef __EMSCRIPTEN__
 	audio = std::make_shared<OpenALAudioContext>();
+#elif defined(__HAIKU__)
+	audio = std::make_shared<SDLAudioContext>();
 #else
 	audio = std::make_shared<RTAudioContext>();
 #endif
@@ -26,6 +36,8 @@ void AppContainer::initialize()
 
 #ifdef __EMSCRIPTEN__
 	ioContext = std::make_shared<EmscriptenIOContext>();
+#elif defined(__HAIKU__)
+	ioContext = std::make_shared<SdlIOContext>();
 #else
 	ioContext = std::make_shared<GlfwIOContext>();
 #endif
