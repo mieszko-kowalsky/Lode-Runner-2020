@@ -4,7 +4,6 @@
 #include <format>
 #include <fstream>
 #include <unistd.h>
-#include <glad/glad.h>
 #include <json.hpp>
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -15,7 +14,7 @@
 #include "GameConfiguration.h"
 #include <imgui/imgui.h>
 #include <imgui/backends/imgui_impl_sdl2.h>
-#include <imgui/backends/imgui_impl_opengl3.h>
+#include <imgui/backends/imgui_impl_sdlrenderer2.h>
 
 void SdlIOContext::initialize() {
 	if (char* base = SDL_GetBasePath()) { chdir(base); SDL_free(base); }
@@ -23,18 +22,15 @@ void SdlIOContext::initialize() {
 	buttonInputs.rightDig.setImpulseTime(0.25f);
 	screenParameters.updateViewPortValues(std::get<0>(screenParameters.screenSize), std::get<1>(screenParameters.screenSize));
 
+	SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
+	SDL_SetHint(SDL_HINT_RENDER_DRIVER, "software");
 	SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER);
-	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
-
 	window = SDL_CreateWindow("Lode Runner 2020 - Margitai Peter Mate", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-		std::get<0>(screenParameters.screenSize), std::get<1>(screenParameters.screenSize), SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
-	glContext = SDL_GL_CreateContext(window);
-	SDL_GL_SetSwapInterval(0);
-	SDL_GL_MakeCurrent(window, glContext);
-	if (!glContext) { std::cerr << "GL err: " << SDL_GetError() << std::endl; return; }
-	gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress);
-	std::cout << "OpenGL: " << glGetString(GL_VERSION) << std::endl;
+		std::get<0>(screenParameters.screenSize), std::get<1>(screenParameters.screenSize), SDL_WINDOW_RESIZABLE);
+	renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
+	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+	SDL_RaiseWindow(window);
+	SDL_SetWindowInputFocus(window);
 
 	int w, h, comp;
 	unsigned char* px = stbi_load("assets/textures/Runner.png", &w, &h, &comp, 4);
@@ -57,20 +53,19 @@ void SdlIOContext::initialize() {
 	builder.BuildRanges(&ranges);
 	io.Fonts->AddFontFromFileTTF("./assets/Roboto-Medium.ttf", 13, nullptr, ranges.Data);
 	io.Fonts->Build();
-	ImGui_ImplSDL2_InitForOpenGL(window, glContext);
-	ImGui_ImplOpenGL3_Init("#version 130");
+	ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
+	ImGui_ImplSDLRenderer2_Init(renderer);
 	ImGui::StyleColorsDark();
 	randGen = std::mt19937(rd());
 }
 
 void SdlIOContext::terminate() {
 	if (controller) SDL_GameControllerClose(controller);
-	ImGui_ImplOpenGL3_Shutdown();
+	ImGui_ImplSDLRenderer2_Shutdown();
 	ImGui_ImplSDL2_Shutdown();
 	ImGui::DestroyContext();
-	SDL_GL_DeleteContext(glContext);
+	SDL_DestroyRenderer(renderer);
 	SDL_DestroyWindow(window);
-
 }
 
 void SdlIOContext::initFrame() {
@@ -79,12 +74,10 @@ void SdlIOContext::initFrame() {
 		ImGui_ImplSDL2_ProcessEvent(&event);
 		if (event.type == SDL_QUIT) quit = true;
 		else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
-			screenParameters.updateViewPortValues(event.window.data1, event.window.data2);
-			glViewport(std::get<0>(screenParameters.viewPortPosition), std::get<1>(screenParameters.viewPortPosition),
-				std::get<0>(screenParameters.viewPortSize), std::get<1>(screenParameters.viewPortSize));
+			
 		}
 	}
-	ImGui_ImplOpenGL3_NewFrame();
+	ImGui_ImplSDLRenderer2_NewFrame();
 	ImGui_ImplSDL2_NewFrame();
 	ImGui::NewFrame();
 	processInput();
@@ -92,8 +85,11 @@ void SdlIOContext::initFrame() {
 
 void SdlIOContext::finalizeFrame() {
 	ImGui::Render();
-	ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-	SDL_GL_SwapWindow(window);
+	if (!skipPresent) {
+		ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData(), renderer);
+		SDL_RenderPresent(renderer);
+	}
+	skipPresent = false;
 }
 
 void SdlIOContext::processInput() {
@@ -122,12 +118,10 @@ void SdlIOContext::processInput() {
 	buttonInputs.leftDig.detect(keys[SDL_SCANCODE_Q] || padLDig);
 	buttonInputs.enter.detect(keys[SDL_SCANCODE_RETURN] || padEnt);
 	buttonInputs.select.detect(keys[SDL_SCANCODE_SPACE] || padSel);
-
 	lAlt.detect(keys[SDL_SCANCODE_LALT]);
 	if (lAlt.continuous() && buttonInputs.enter.simple()) fullscreenSwitch();
-#ifndef NDEBUG
-	if (keys[SDL_SCANCODE_ESCAPE]) quit = true;
-#endif
+	if (lAlt.continuous() && keys[SDL_SCANCODE_Q]) quit = true;
+	if ((keys[SDL_SCANCODE_LCTRL] || keys[SDL_SCANCODE_RCTRL]) && keys[SDL_SCANCODE_Q]) quit = true;
 }
 
 void SdlIOContext::fullscreenSwitch() {
@@ -136,44 +130,41 @@ void SdlIOContext::fullscreenSwitch() {
 	SDL_ShowCursor(fullScreen ? SDL_DISABLE : SDL_ENABLE);
 }
 
-unsigned int SdlIOContext::loadTexture(char const* path) {
-	unsigned int textureID;
-	glGenTextures(1, &textureID);
+SDL_Texture* SdlIOContext::loadSDLTexture(char const* path, bool goldVariant) {
 	int w, h, comp;
-	stbi_set_flip_vertically_on_load(true);
-	unsigned char* data = stbi_load(path, &w, &h, &comp, 0);
-	if (data) {
-		GLenum fmt = (comp == 1) ? GL_RED : (comp == 3 ? GL_RGB : GL_RGBA);
-		glBindTexture(GL_TEXTURE_2D, textureID);
-		glTexImage2D(GL_TEXTURE_2D, 0, fmt, w, h, 0, fmt, GL_UNSIGNED_BYTE, data);
-		glGenerateMipmap(GL_TEXTURE_2D);
-		float border[] = { 0.0f, 0.0f, 0.0f, 1.0f };
-		glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	stbi_set_flip_vertically_on_load(false);
+	unsigned char* data = stbi_load(path, &w, &h, &comp, 4);
+	if (!data) return nullptr;
+	if (goldVariant) {
+		for (int i = 0; i < w * h * 4; i += 4)
+			if (data[i] == 112 && data[i + 1] == 224 && data[i + 2] == 144) data[i + 2] = 255;
 	}
+	SDL_Surface* surf = SDL_CreateRGBSurfaceFrom(data, w, h, 32, w * 4, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000);
+	SDL_Texture* tex = SDL_CreateTextureFromSurface(renderer, surf);
+	SDL_SetTextureScaleMode(tex, SDL_ScaleModeNearest);
+	if (!goldVariant) SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+	SDL_FreeSurface(surf);
 	stbi_image_free(data);
-	return textureID;
+	return tex;
 }
 
 void SdlIOContext::takeScreenShot() {
 	int w = std::get<0>(screenParameters.screenSize), h = std::get<1>(screenParameters.screenSize);
 	unsigned char* buf = new unsigned char[w * h * 3];
-	glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, buf);
+	SDL_RenderReadPixels(renderer, nullptr, SDL_PIXELFORMAT_RGB24, buf, w * 3);
 	std::thread(&SdlIOContext::saveImage, this, buf).detach();
 }
 
 void SdlIOContext::saveImage(unsigned char* buf) {
 	std::string name = "resources/screenshots/Screenshot-" + std::to_string(findScreenShotCount()) + ".png";
-	stbi_flip_vertically_on_write(true);
+	stbi_flip_vertically_on_write(false);
 	stbi_write_png(name.c_str(), std::get<0>(screenParameters.screenSize), std::get<1>(screenParameters.screenSize), 3, buf, 0);
 	delete[] buf;
 }
 
 unsigned int SdlIOContext::findScreenShotCount() {
 	for (unsigned int c = 0; ; c++) {
-		std::ifstream f("resources/screenshots/Screenshot-" + std::to_string(c) + ".png");
-		if (!f.good()) return c;
+		if (!std::ifstream("resources/screenshots/Screenshot-" + std::to_string(c) + ".png").good()) return c;
 	}
 }
 
@@ -189,7 +180,7 @@ void SdlIOContext::loadConfig(std::shared_ptr<GameConfiguration> cfg) {
 		jsonConfiguration["resolutionID"] = jsonConfiguration["resolutions"].size() - 1;
 	}
 	auto& res = jsonConfiguration["resolutions"][jsonConfiguration["resolutionID"].get<int>()];
-	int x = std::min(res.value("x", 1200), 4096), y = std::min(res.value("y", 720), 2160);
+	int x = std::min(res.value("x", 1360), 4096), y = std::min(res.value("y", 816), 2160);
 	res["x"] = x; res["y"] = y;
 	screenParameters.screenSize = std::make_tuple(x, y);
 	gameConfiguration->setPlayerSpeed(jsonConfiguration["playerSpeed"] = data.value("playerSpeed", 0.9f));
@@ -197,7 +188,7 @@ void SdlIOContext::loadConfig(std::shared_ptr<GameConfiguration> cfg) {
 	gameConfiguration->setGameVersion(jsonConfiguration["levelset"] = data.value("levelset", 0));
 	int lvl = jsonConfiguration["levelNr"] = data.value("levelNr", 1);
 	gameConfiguration->setLevel(0, lvl); gameConfiguration->setLevel(1, lvl);
-	gameConfiguration->setFramesPerSec(jsonConfiguration["FPS"] = data.value("FPS", 35));
+	gameConfiguration->setFramesPerSec(jsonConfiguration["FPS"] = data.value("FPS", 30));
 	jsonConfiguration["language"] = data.value("language", "English");
 	dumpJson("config", jsonConfiguration);
 	gameConfiguration->loadTranslations(jsonConfiguration["language"], readJson("translation", "assets"));

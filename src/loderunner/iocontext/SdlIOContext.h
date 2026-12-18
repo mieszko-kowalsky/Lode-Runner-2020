@@ -11,6 +11,7 @@ class SdlIOContext : public IOContext {
 	Button lAlt;
 	bool fullScreen = false;
 	bool quit = false;
+	bool skipPresent = false;
 	std::string resourcePath = "./{0}/{1}.json";
 
 	void saveImage(unsigned char*);
@@ -19,7 +20,7 @@ class SdlIOContext : public IOContext {
 protected:
 	nlohmann::json jsonConfiguration;
 	SDL_Window* window = nullptr;
-	SDL_GLContext glContext = nullptr;
+	SDL_Renderer* renderer = nullptr;
 	SDL_GameController* controller = nullptr;
 	std::shared_ptr<GameConfiguration> gameConfiguration;
 	std::random_device rd;
@@ -33,7 +34,10 @@ public:
 	void processInput() override;
 	void initFrame() override;
 	void finalizeFrame() override;
-	unsigned int loadTexture(char const* path) override;
+	unsigned int loadTexture(char const* path) override { return 0; }
+	SDL_Texture* loadSDLTexture(char const* path, bool goldVariant = false);
+	SDL_Renderer* getRenderer() { return renderer; }
+	void setSkipPresent(bool s) { skipPresent = s; }
 	void takeScreenShot() override;
 	void loadConfig(std::shared_ptr<GameConfiguration>) override;
 	void saveConfig(std::string key, std::variant<int, float, std::string> value) override;

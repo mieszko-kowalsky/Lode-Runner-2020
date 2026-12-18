@@ -46,7 +46,7 @@ add_executable(LodeRunner
 	"src/loderunner/iocontext/rendering/RenderingManager.cpp"
 	"src/loderunner/iocontext/GeneratorGUI.cpp"
 
-	"src/submodules/imgui/backends/imgui_impl_opengl3.cpp"
+	${PLATFORM_IMGUI_GL_SRC}
 	${PLATFORM_IMGUI_SRC}
 	"src/submodules/imgui/imgui.cpp"
 	"src/submodules/imgui/imgui_draw.cpp"
@@ -153,18 +153,19 @@ if(EMSCRIPTEN)
 
 elseif(HAIKU)
 	find_package(SDL2 REQUIRED)
-	set(PLATFORM_IO_SRC "src/loderunner/iocontext/SdlIOContext.cpp")
-	set(PLATFORM_IMGUI_SRC "src/submodules/imgui/backends/imgui_impl_sdl2.cpp")
+	set(PLATFORM_IO_SRC "src/loderunner/iocontext/SdlIOContext.cpp" "src/loderunner/iocontext/rendering/SdlRenderingManager.cpp")
+	set(PLATFORM_IMGUI_SRC "src/submodules/imgui/backends/imgui_impl_sdl2.cpp" "src/submodules/imgui/backends/imgui_impl_sdlrenderer2.cpp")
+	set(PLATFORM_IMGUI_GL_SRC "src/submodules/imgui/backends/imgui_impl_sdlrenderer2.cpp")
 	file(MAKE_DIRECTORY "resources/screenshots")
-	target_sources(LodeRunner PRIVATE "src/loderunner/iocontext/SdlIOContext.cpp" "src/submodules/imgui/backends/imgui_impl_sdl2.cpp")
-	target_sources(LodeRunner PUBLIC "src/submodules/glad.c")
+	target_sources(LodeRunner PRIVATE "src/loderunner/iocontext/SdlIOContext.cpp" "src/loderunner/iocontext/rendering/SdlRenderingManager.cpp" "src/submodules/imgui/backends/imgui_impl_sdl2.cpp" "src/submodules/imgui/backends/imgui_impl_sdlrenderer2.cpp")
 	target_include_directories(LodeRunner PRIVATE ${SDL2_INCLUDE_DIRS})
 	target_compile_definitions(LodeRunner PRIVATE IMGUI_IMPL_OPENGL_LOADER_CUSTOM)
 	target_link_options(LodeRunner PRIVATE -no-pie)
-	target_link_libraries(LodeRunner PRIVATE ${SDL2_LIBRARIES} GL be)
+	target_link_libraries(LodeRunner PRIVATE ${SDL2_LIBRARIES} be)
 else()
 	set(PLATFORM_IO_SRC "src/loderunner/iocontext/GlfwIOContext.cpp")
 	set(PLATFORM_IMGUI_SRC "src/submodules/imgui/backends/imgui_impl_glfw.cpp")
+	set(PLATFORM_IMGUI_GL_SRC "src/submodules/imgui/backends/imgui_impl_opengl3.cpp")
 	add_subdirectory("src/submodules/glfw")
 	set(RTAUDIO_TARGETNAME_UNINSTALL "rtuninstall" CACHE STRING "Name of 'uninstall' build target" FORCE)
 	add_subdirectory("src/submodules/rtaudio")

@@ -20,6 +20,7 @@ int main(int argc, char**argv) {
 
 	//game loop
 	while (appContainer.shouldClose()) {
+		SDL_Delay(2);
 		const std::chrono::duration<double, std::milli> workTime = std::chrono::system_clock::now() - prevFrameStart;
 		const unsigned int frameRate = appContainer.getFrameRate();
 

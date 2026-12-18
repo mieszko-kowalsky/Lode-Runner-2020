@@ -5,6 +5,9 @@
 #include "gameplay/Enemy.h"
 #include "gameplay/Gold.h"
 
+#ifdef __HAIKU__
+RenderingManager::RenderingManager(std::string, std::shared_ptr<IOContext>) {}
+#else
 RenderingManager::RenderingManager(std::string assetFolder, std::shared_ptr<IOContext> ioContext) {
 	Text::initCharMap();
 	this->assetFolder = assetFolder;
@@ -47,7 +50,7 @@ RenderingManager::RenderingManager(std::string assetFolder, std::shared_ptr<IOCo
 	loadTexture(1, levelTexture, assetFolder + "textures/NES - Lode Runner - Tileset.png");
 	loadTexture(2, characterTexture, assetFolder + "textures/ABC.png");
 	loadTexture(3, originalMainTexture, assetFolder + "textures/MainMenu.png");
-	loadTexture(4, championshipMainTexture, assetFolder + "textures/Championship.png");	
+	loadTexture(4, championshipMainTexture, assetFolder + "textures/Championship.png");
 }
 
 void RenderingManager::createShaders() {
@@ -498,3 +501,31 @@ void RenderingManager::terminate()
 	delete characterShader;
 	delete mainShader;
 }
+#endif
+#ifdef __HAIKU__
+
+void RenderingManager::createShaders() {}
+void RenderingManager::initializeLevelLayout() {}
+void RenderingManager::initializeEnemies() {}
+void RenderingManager::initializeCharacters() {}
+void RenderingManager::render() {}
+void RenderingManager::renderGenerator() {}
+void RenderingManager::renderMainMenu(int, int) {}
+void RenderingManager::terminate() {}
+void RenderingManager::setLadderFlashFactor(int) {}
+void RenderingManager::enableFinishingLadderDrawing() { currentLevelDrawableSize = levelDrawableSize; ladderSize += finishingLadderSize; }
+void RenderingManager::setGeneratorParameters(float* d, int* t) { generatorDrawables = d; generatorTextures = t; }
+float* RenderingManager::setFruitTextureID(int id) {
+	enemyTextureIDs[enemyDrawableSize - 1] = id;
+	return &enemyDrawables[2 * (enemyDrawableSize - 1)];
+}
+void RenderingManager::clearRenderableObjects() {
+	levelDrawableSize = currentLevelDrawableSize = enemyDrawableSize = characterDrawableSize = 0;
+	goldStartIndex = goldSize = ladderStartIndex = ladderSize = finishingLadderSize = 0;
+	checkAndDeleteArray(levelDrawables); checkAndDeleteArray(levelTextureIDs);
+	checkAndDeleteArray(enemyDrawables); checkAndDeleteArray(enemyTextureIDs); checkAndDeleteArray(enemyProperties);
+	checkAndDeleteArray(characterTextureIDs); checkAndDeleteArray(characterDrawables);
+	brickMap = { false }; trapdoorList.clear(); goldList.clear(); enemyList.clear();
+	poleList.clear(); concreteList.clear(); ladderList.clear(); finishingLadderList.clear(); textList.clear();
+}
+#endif

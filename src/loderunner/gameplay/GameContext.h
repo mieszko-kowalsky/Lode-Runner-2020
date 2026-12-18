@@ -94,7 +94,7 @@ public:
 
 #ifndef NDEBUG
 	Vector2DInt findDebugPath(int);	
-#endif NDEBUG
+#endif // NDEBUG
 };
 
 #endif

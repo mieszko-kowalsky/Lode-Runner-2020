@@ -1,3 +1,4 @@
+#include <SDL.h>
 #include "states/MainMenu.h"
 
 #include "states/StateContext.h"
@@ -34,6 +35,7 @@ void MainMenu::update() {
 
 	auto maxCursor = stateContext->getGameConfiguration()->getCurrentMaxIndex();
 
+	if (buttonInputs.pause.simple()) { SDL_Event q{}; q.type = SDL_QUIT; SDL_PushEvent(&q); return; }
 	//changing gamemode
 	if (buttonInputs.down.simple()) {
 		menuCursor = ++menuCursor > maxCursor - 1 ? 0 : menuCursor;

@@ -17,7 +17,11 @@
 #else
 #include "iocontext/GlfwIOContext.h"
 #endif
+#ifdef __HAIKU__
+#include "iocontext/rendering/SdlRenderingManager.h"
+#else
 #include "iocontext/rendering/RenderingManager.h"
+#endif
 #endif
 
 void AppContainer::initialize()
@@ -52,6 +56,8 @@ void AppContainer::initialize()
 #ifdef __EMSCRIPTEN__
 	renderingManager = std::make_shared<EmscriptenRenderingManager>("./assets/", ioContext);
 	(std::static_pointer_cast<EmscriptenIOContext>(ioContext))->setRenderingManager(std::static_pointer_cast<EmscriptenRenderingManager>(renderingManager));
+#elif defined(__HAIKU__)
+	renderingManager = std::make_shared<SdlRenderingManager>("./assets/", ioContext);
 #else
 	renderingManager = std::make_shared<RenderingManager>("./assets/", ioContext);
 #endif
