@@ -291,3 +291,11 @@ elseif(WIN32 OR UNIX OR HAIKU)
 		endif()
 	endif()
 endif()
+
+if(HAIKU)
+	add_custom_command(TARGET LodeRunner POST_BUILD
+		COMMAND rc -o ${CMAKE_BINARY_DIR}/LodeRunner.rsrc ${CMAKE_SOURCE_DIR}/LodeRunner.rdef
+		COMMAND xres -o $<TARGET_FILE:LodeRunner> ${CMAKE_BINARY_DIR}/LodeRunner.rsrc
+		COMMAND mimeset -f $<TARGET_FILE:LodeRunner>
+	)
+endif()

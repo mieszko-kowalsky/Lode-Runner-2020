@@ -34,3 +34,6 @@ MyTemplate.vstemplate
 !/readme.txt
 
 imgui.ini
+build/
+LodeRunner
+resources/config.json
