@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-rm -rf build pkg_root loderunner-1.0-1-x86_64.hpkg
+rm -rf build pkg_root loderunner-1.1-1-x86_64.hpkg
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build build -j$(nproc)
 
@@ -12,7 +12,7 @@ ln -s /boot/system/apps/LodeRunner/LodeRunner pkg_root/data/deskbar/menu/Applica
 
 cat << 'PKG' > pkg_root/.PackageInfo
 name			loderunner
-version			1.0-1
+version			1.1-1
 architecture	x86_64
 summary			"A remake of the classic 80s puzzle game Lode Runner"
 description		"Lode Runner 2020 ported natively to Haiku using SDL2."
@@ -25,8 +25,8 @@ copyrights {
 	"2020-2026 Margitai Peter Mate / Haiku port by mieszko-kowalsky"
 }
 provides {
-	loderunner = 1.0-1
-	app:LodeRunner = 1.0-1
+	loderunner = 1.1-1
+	app:LodeRunner = 1.1-1
 }
 requires {
 	haiku
@@ -36,6 +36,6 @@ requires {
 }
 PKG
 
-package create -C pkg_root loderunner-1.0-1-x86_64.hpkg
+package create -C pkg_root loderunner-1.1-1-x86_64.hpkg
 rm -rf pkg_root
-echo "Gotowe! Utworzono paczke: loderunner-1.0-1-x86_64.hpkg"
+echo "Gotowe! Utworzono paczke: loderunner-1.1-1-x86_64.hpkg"

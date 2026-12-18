@@ -17,7 +17,7 @@ void MainMenu::start() {
 
 	stateContext->setPlayerNr(0);
 	
-	stateContext->getShowImGuiWindow() = true;
+	stateContext->getShowImGuiWindow() = false;
 
 	setTexts();
 }

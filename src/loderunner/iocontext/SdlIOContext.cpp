@@ -120,8 +120,11 @@ void SdlIOContext::processInput() {
 	buttonInputs.right.detect(keys[SDL_SCANCODE_RIGHT] || padR);
 	buttonInputs.up.detect(keys[SDL_SCANCODE_UP] || padU);
 	buttonInputs.down.detect(keys[SDL_SCANCODE_DOWN] || padD);
-	buttonInputs.rightDig.detect(keys[SDL_SCANCODE_W] || padRDig);
-	buttonInputs.leftDig.detect(keys[SDL_SCANCODE_Q] || padLDig);
+	const SDL_Scancode lKeys[4] = { SDL_SCANCODE_Q, SDL_SCANCODE_Z, SDL_SCANCODE_A, SDL_SCANCODE_LCTRL };
+	const SDL_Scancode rKeys[4] = { SDL_SCANCODE_W, SDL_SCANCODE_X, SDL_SCANCODE_S, SDL_SCANCODE_LALT };
+	int p = std::clamp(digKeyPreset, 0, 3);
+	buttonInputs.rightDig.detect(keys[rKeys[p]] || padRDig);
+	buttonInputs.leftDig.detect(keys[lKeys[p]] || padLDig);
 	buttonInputs.enter.detect(keys[SDL_SCANCODE_RETURN] || padEnt);
 	buttonInputs.select.detect(keys[SDL_SCANCODE_SPACE] || padSel);
 	lAlt.detect(keys[SDL_SCANCODE_LALT]);
@@ -196,6 +199,7 @@ void SdlIOContext::loadConfig(std::shared_ptr<GameConfiguration> cfg) {
 	gameConfiguration->setLevel(0, lvl); gameConfiguration->setLevel(1, lvl);
 	gameConfiguration->setFramesPerSec(jsonConfiguration["FPS"] = data.value("FPS", 30));
 	jsonConfiguration["language"] = data.value("language", "English");
+	digKeyPreset = jsonConfiguration["digPreset"] = data.value("digPreset", 0);
 	dumpJson("config", jsonConfiguration);
 	gameConfiguration->loadTranslations(jsonConfiguration["language"], readJson("translation", "assets"));
 }

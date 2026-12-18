@@ -4,6 +4,7 @@
 #include "gameplay/Enemy.h"
 #include "gameplay/Gold.h"
 #include <imgui/imgui.h>
+#include <imgui/imgui_internal.h>
 
 SdlRenderingManager::SdlRenderingManager(std::string assetFolder, std::shared_ptr<IOContext> ioContext)
 	: RenderingManager(assetFolder, ioContext) {
@@ -172,12 +173,14 @@ void SdlRenderingManager::render() {
 
 void SdlRenderingManager::renderMainMenu(int menuCursor, int textureID) {
 	auto sdlIO = std::static_pointer_cast<SdlIOContext>(ioContext);
-	bool imguiOpen = ImGui::GetCurrentContext() && ImGui::GetDrawData() && ImGui::GetDrawData()->CmdListsCount > 0;
-	if (!imguiOpen && menuCursor == lastCursor && textureID == lastMainTex) {
+	ImGuiWindow* w = ImGui::GetCurrentContext() ? ImGui::FindWindowByName("Lode Runner configurer###mainWindow") : nullptr;
+	bool imguiOpen = w && w->WasActive;
+	if (!imguiOpen && !wasImguiOpen && menuCursor == lastCursor && textureID == lastMainTex) {
 		sdlIO->setSkipPresent(true);
 		return;
 	}
-	lastCursor = menuCursor; lastMainTex = textureID;
+	w->WasActive ? (void)0 : (void)0;
+	wasImguiOpen = imguiOpen; lastCursor = menuCursor; lastMainTex = textureID;
 	if (textureID == 4) SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	else SDL_SetRenderDrawColor(renderer, 110, 93, 243, 255);
 	SDL_RenderClear(renderer);

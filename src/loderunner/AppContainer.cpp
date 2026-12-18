@@ -107,9 +107,9 @@ void AppContainer::handleImGuiConfigurer()
 		auto translation = gameConfiguration->getTranslation();
 
 #ifndef NDEBUG
-		ImVec2 windowSize = ImVec2(220, 430);
+		ImVec2 windowSize = ImVec2(235, 470);
 #else
-		ImVec2 windowSize = ImVec2(220, 400);
+		ImVec2 windowSize = ImVec2(235, 440);
 #endif
 		auto screenSize = ioContext->getScreenParameters().screenSize;
 		ImGui::SetNextWindowPos(ImVec2(std::get<0>(screenSize) / 25, std::get<0>(screenSize) / 25), ImGuiCond_FirstUseEver);
@@ -153,6 +153,12 @@ void AppContainer::handleImGuiConfigurer()
 		ImGui::Text(translation->getTranslationString("controls").c_str());
 		auto arrows = translation->getTranslationString("arrows");
 		ImGui::Text(std::vformat("\t{0}", std::make_format_args(arrows)).c_str());
+		#ifdef __HAIKU__
+		auto sdlIO = std::static_pointer_cast<SdlIOContext>(ioContext);
+		const char* presets[] = { "Q / W", "Z / X", "A / S", "Ctrl / Alt" };
+		if (ImGui::Combo("Dig keys", sdlIO->getDigKeyPresetPointer(), presets, 4))
+			ioContext->saveConfig("digPreset", *sdlIO->getDigKeyPresetPointer());
+#endif
 		auto leftDig = translation->getTranslationString("leftDig");
 		ImGui::Text(std::vformat("\tq - {0}", std::make_format_args(leftDig)).c_str());
 		auto rightDig = translation->getTranslationString("rightDig");

@@ -12,6 +12,7 @@ class SdlIOContext : public IOContext {
 	bool fullScreen = false;
 	bool quit = false;
 	bool skipPresent = false;
+	int digKeyPreset = 0;
 	std::string resourcePath = "./{0}/{1}.json";
 
 	void saveImage(unsigned char*);
@@ -38,6 +39,7 @@ public:
 	SDL_Texture* loadSDLTexture(char const* path, bool goldVariant = false);
 	SDL_Renderer* getRenderer() { return renderer; }
 	void setSkipPresent(bool s) { skipPresent = s; }
+	int* getDigKeyPresetPointer() { return &digKeyPreset; }
 	void takeScreenShot() override;
 	void loadConfig(std::shared_ptr<GameConfiguration>) override;
 	void saveConfig(std::string key, std::variant<int, float, std::string> value) override;
