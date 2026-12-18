@@ -1,3 +1,42 @@
+# Lode Runner 2020 for Haiku
+
+Native **Haiku** port of **Lode Runner 2020** (originally created by Margitai Péter Máté), rewritten to use **SDL2** (pure 2D software rendering & audio via Haiku Media Kit) with zero OpenGL/X11/ALSA dependencies.
+
+## Features of the Haiku Port
+* **Pure SDL2 2D Renderer (`SDL_Renderer`):** Fast, low-CPU rendering with cached level backgrounds and idle frame skipping.
+* **Native Haiku Integration:** Custom **HVIF vector icon**, `B_SINGLE_LAUNCH` support, and user configuration stored in `~/config/settings/LodeRunner/`.
+* **Customizable Dig Keys:** Switch between `Q / W`, `Z / X`, `A / S`, or `Ctrl / Alt` directly in the in-game config menu (`C`).
+
+## Installation (.hpkg)
+Download `loderunner-1.1-1-x86_64.hpkg` from the **Releases** page and install it via **HaikuDepot** or terminal:
+```sh
+pkgman install loderunner-1.1-1-x86_64.hpkg
+```
+Launch from **Deskbar → Applications → LodeRunner**.
+
+## Building from Source on Haiku
+Install required development packages:
+```sh
+pkgman install libsdl2_devel libogg_devel libvorbis_devel cmake
+```
+Clone and build the `.hpkg` package:
+```sh
+git clone --recursive https://github.com
+cd Lode-Runner-2020
+./build_hpkg.sh
+```
+
+## Controls
+* **Arrow Keys / Gamepad D-Pad:** Move & climb
+* **Q / W** (configurable via `C`): Dig left / Dig right
+* **Enter / Space:** Start / Select
+* **C:** Toggle configuration menu
+* **P:** Take screenshot
+* **Alt + Enter:** Toggle fullscreen
+* **Esc (in Main Menu) / Alt + Q:** Quit game
+
+---
+
 # Lode Runner 2020
 ![](./assets/textures/Logo.png)
 
