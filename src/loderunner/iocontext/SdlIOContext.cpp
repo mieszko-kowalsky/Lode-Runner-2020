@@ -18,6 +18,12 @@
 
 void SdlIOContext::initialize() {
 	if (char* base = SDL_GetBasePath()) { chdir(base); SDL_free(base); }
+	std::string cfgDir = "resources";
+	if (access("resources", W_OK) != 0) {
+		cfgDir = "/boot/home/config/settings/LodeRunner";
+		system(("mkdir -p " + cfgDir + "/screenshots").c_str());
+	}
+	resourcePath = cfgDir + "/{1}.json";
 	buttonInputs.leftDig.setImpulseTime(0.25f);
 	buttonInputs.rightDig.setImpulseTime(0.25f);
 	screenParameters.updateViewPortValues(std::get<0>(screenParameters.screenSize), std::get<1>(screenParameters.screenSize));
@@ -217,12 +223,12 @@ std::array<std::array<char, 28>, 16> SdlIOContext::loadLevel(std::string fn, sho
 nlohmann::json SdlIOContext::loadGeneratorLevels() { return readJson("generator"); }
 void SdlIOContext::saveGeneratorLevels(nlohmann::json g) { dumpJson("generator", g); }
 nlohmann::json SdlIOContext::readJson(std::string k, std::string fld) {
-	std::string p = std::vformat(resourcePath, std::make_format_args(fld, k));
+	std::string p = (fld == "resources") ? std::vformat(resourcePath, std::make_format_args(fld, k)) : (fld + "/" + k + ".json");
 	std::ifstream f(p, std::ios::binary);
 	if (!f.good()) { std::ofstream(p) << "{}"; return nlohmann::json::object(); }
 	return nlohmann::json::parse(f);
 }
 void SdlIOContext::dumpJson(std::string k, nlohmann::json d, std::string fld) {
-	std::ofstream(std::vformat(resourcePath, std::make_format_args(fld, k))) << d.dump(2);
+	std::ofstream((fld == "resources") ? std::vformat(resourcePath, std::make_format_args(fld, k)) : (fld + "/" + k + ".json")) << d.dump(2);
 }
 int SdlIOContext::generateRandomNumberBetween(int d, int u) { return std::uniform_int_distribution<int>(d, u)(randGen); }
